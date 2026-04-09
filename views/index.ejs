@@ -1,0 +1,112 @@
+<!-- index.ejs -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Analyzer</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <header class="main-header">
+        <div class="container">
+            <h1>commentAnalyzer</h1>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="description">
+            <h2>Video Intelligence</h2>
+            <p>Paste a URL below to analyze content performance and extract key metadata. Choose the appropriate context for more tailored results.</p>
+        </section>
+
+        <section class="input-card">
+            <form id="analysisForm">
+                <div class="form-group">
+                    <label for="videoUrl">Video URL</label>
+                    <input type="url" id="videoUrl" placeholder="https://youtube.com/watch?v=..." required>
+                </div>
+
+                <div class="form-group">
+                    <label for="videoContext">Video Context</label>
+                    <select id="videoContext" required>
+                        <option value="" disabled selected>Select an option</option>
+                        <option value="0">This is one of my competition's videos</option>
+                        <option value="1">This is my own video</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="submitBtn">Analyze Content</button>
+            </form>
+        </section>
+
+        <section id="resultsSection" class="results-card" style="display: none;">
+            <h3>Analysis Results</h3>
+            <div id="apiOutput" class="output-text">
+                </div>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById('analysisForm');
+        const resultsSection = document.getElementById('resultsSection');
+        const apiOutput = document.getElementById('apiOutput');
+
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const myUrl = document.getElementById('videoUrl').value;
+            const myPrompt = document.getElementById('videoContext').value;
+            console.log(myUrl, myPrompt);
+            // Simulating an API call
+            const btn = document.getElementById('submitBtn');
+            btn.innerText = "Processing...";
+            btn.disabled = true;
+
+            fetch('/api/analyze', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    url: myUrl,
+                    prompt: myPrompt
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "failed"){
+                    btn.innerText = "Analyze Content";
+                    btn.disabled = false;
+                    resultsSection.style.display = 'block';
+                    apiOutput.innerText = data.result;
+                    resultsSection.scrollIntoView({ behavior: 'smooth'});
+                } else {
+                    console.log(data)
+                    btn.innerText = "Analyze Content";
+                    btn.disabled = false;
+                    resultsSection.style.display = 'block';
+                    const ideas = data.result.analysis.payload;
+                    apiOutput.innerHTML = ideas.map(idea => `
+                        <div class="idea-card">
+                            <h4>${idea.title}</h4>
+                            <ul>
+                                ${idea.bullets.map(b => `<li>${b}</li>`).join('')}
+                            </ul>
+                        </div>
+                    `).join('');
+                    resultsSection.scrollIntoView({ behavior: 'smooth'});
+                }
+            })
+            .catch(err => {
+                console.error(err)
+                btn.innerText = "Analyze Content";
+                btn.disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>
